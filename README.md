@@ -2,6 +2,14 @@
 
 Solución del taller de Arquitectura de Software (ver [TAREA.md](TAREA.md)). La arquitectura y sus decisiones están en [ADR001](docs/architecture/ADR001-monolito-modular.md).
 
+## Demo
+
+Pruebas e2e con playwright ejecutando todo el ambiente desde docker compose.
+
+https://github.com/user-attachments/assets/2841a85f-ac9b-4def-af16-9beef0965d96
+
+
+
 ## Qué incluye
 
 - **Backend:** Spring Boot 4 (Java 21), monolito modular con módulos `ciudad`, `clima` y `shared`. Spring Modulith verifica las fronteras con un test.
