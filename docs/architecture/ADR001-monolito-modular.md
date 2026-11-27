@@ -25,7 +25,7 @@ Icarus expone una API RESTful de clima por ciudad ([TAREA.md](../../TAREA.md)). 
 | Método | Ruta | Respuesta |
 |---|---|---|
 | `GET` | `/api/v1/clima?pais={pais}&ciudad={ciudad}&page=&size=` | `200` con `PagedModel` y enlaces `self/next/prev/first/last/ciudad` · `400` si faltan parámetros · `404` si la ciudad no existe |
-| `POST` | `/api/v1/clima` | `201` con `Location` y el recurso con sus enlaces · `400` si la validación falla. Crea la ciudad si no existe |
+| `POST` | `/api/v1/clima` | `201` con `Location` y el recurso con sus enlaces · `400` si la validación falla. ~~Crea la ciudad si no existe~~ (reemplazado por [ADR003](./ADR003-catalogo-cerrado-de-ciudades.md): solo ciudades del catálogo, `422` si no existe) |
 | `GET` | `/api/v1/clima/{id}` | `200` · `404` |
 | `GET` | `/api/v1/ciudades/{id}` | `200` · `404` |
 
