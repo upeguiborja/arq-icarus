@@ -1,0 +1,79 @@
+# Despliegue completo:  docker compose up --build -d
+# UI http://localhost | Swagger http://localhost:8080/swagger-ui.html | Grafana http://localhost:3000
+name: icarus
+
+services:
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-icarus}
+      POSTGRES_USER: ${POSTGRES_USER:-icarus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-icarus_dev}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    networks: [icarus-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    networks: [icarus-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-icarus}
+      DB_USERNAME: ${POSTGRES_USER:-icarus}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-icarus_dev}
+      REDIS_HOST: redis
+      OTEL_SERVICE_NAME: icarus
+      # Para Grafana Cloud: cambia este endpoint por el del gateway OTLP y agrega OTEL_EXPORTER_OTLP_HEADERS
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [icarus-net]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 40s
+
+  ui:
+    build: ./ui
+    ports:
+      - "${UI_PORT:-80}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [icarus-net]
+
+  # Observabilidad local: OTel Collector + Prometheus + Loki + Tempo + Grafana en un solo contenedor
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    profiles: [lgtm]
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    networks: [icarus-net]
+
+volumes:
+  pg-data:
+
+networks:
+  icarus-net:

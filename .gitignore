@@ -4,6 +4,13 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Secretos y entorno ###
+.env
+
+### Frontend ###
+ui/node_modules/
+ui/dist/
+
 ### STS ###
 .apt_generated
 .classpath
@@ -31,3 +38,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### SO ###
+.DS_Store
