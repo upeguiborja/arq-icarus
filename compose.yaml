@@ -47,7 +47,8 @@ services:
         condition: service_healthy
     networks: [icarus-net]
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      # /dev/tcp es de bash; CMD-SHELL usaría /bin/sh (dash en la imagen) y siempre fallaría
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 10s
       timeout: 3s
       retries: 18

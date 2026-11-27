@@ -1,0 +1,3 @@
+/* Estilos base de Astryx; el tema (theme.css y fuentes) lo importa src/astryx-themes.ts. */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
