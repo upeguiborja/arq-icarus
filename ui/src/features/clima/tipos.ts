@@ -30,13 +30,10 @@ export type Clima = Recurso<ClimaDatos, 'self' | 'ciudad'>;
 /** Página de `GET /api/v1/clima`: enlaces de paginación más `ciudad`. */
 export type PaginaClima = PagedModel<Clima, RelPaginacion | 'ciudad'>;
 
-/** Cuerpo de `POST /api/v1/clima` (`ClimaRequest` del backend). */
+/** Cuerpo de `POST /api/v1/clima` (`ClimaRequest` del backend). País y ciudad deben estar en el catálogo. */
 export interface ClimaRequest {
   pais: string;
   ciudad: string;
-  codigoPais?: string;
-  latitud?: number;
-  longitud?: number;
   fechaObservacion?: string;
   temperatura: number;
   sensacionTermica?: number;

@@ -78,7 +78,6 @@ export function BuscarClimaPage() {
           error={consulta.error}
           ciudad={busqueda.ciudad}
           pais={busqueda.pais}
-          enlaceRegistro={enlaceRegistro}
           onReintentar={() => consulta.refetch()}
         />
       )}
@@ -86,7 +85,7 @@ export function BuscarClimaPage() {
       {busqueda !== null && consulta.isSuccess && (
         <VStack gap={4}>
           <TarjetaCiudad href={hrefDe(consulta.data._links, 'ciudad')} />
-          <TablaClima observaciones={elementosDe(consulta.data)} />
+          <TablaClima observaciones={elementosDe(consulta.data)} enlaceRegistro={enlaceRegistro} />
           <NavegacionPaginas
             pagina={consulta.data}
             estaCargando={consulta.isPlaceholderData}
@@ -103,17 +102,16 @@ interface ErrorConsultaProps {
   error: Error;
   pais: string;
   ciudad: string;
-  enlaceRegistro: string;
   onReintentar: () => void;
 }
 
-function ErrorConsulta({ error, pais, ciudad, enlaceRegistro, onReintentar }: ErrorConsultaProps) {
+function ErrorConsulta({ error, pais, ciudad, onReintentar }: ErrorConsultaProps) {
+  // 404: la ciudad no está en el catálogo (ADR003), p. ej. un enlace viejo o editado a mano.
   if (error instanceof ApiError && error.status === 404) {
     return (
       <EmptyState
         title="Ciudad no encontrada"
-        description={`No hay registros de ${ciudad} (${pais}). Puedes registrar la primera observación.`}
-        actions={<Button href={enlaceRegistro} variant="primary" label="Registrar observación" />}
+        description={`${ciudad} (${pais}) no está en el catálogo. Elige una ciudad de la lista.`}
       />
     );
   }

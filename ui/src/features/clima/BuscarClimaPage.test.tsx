@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { paginaMedellin } from '../../test/manejadores';
 import { parametrosActuales, renderizarApp } from '../../test/renderizar';
+import { campoSelector, seleccionar } from '../../test/seleccionar';
 import { servidor } from '../../test/servidor';
 
 const URL_MEDELLIN = '/?pais=Colombia&ciudad=Medell%C3%ADn';
@@ -16,7 +17,7 @@ describe('BuscarClimaPage', () => {
     renderizarApp(URL_MEDELLIN);
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Medellín' })).toBeInTheDocument();
-    expect(screen.getByText('Colombia')).toBeInTheDocument();
+    expect(screen.getByText('6,2442° N, 75,5812° O')).toBeInTheDocument();
     expect(screen.getByText('Observación 1')).toBeInTheDocument();
     expect(screen.getByText('25 observaciones · página 1 de 3')).toBeInTheDocument();
   });
@@ -50,31 +51,49 @@ describe('BuscarClimaPage', () => {
     expect(within(paginacion).getByRole('button', { name: 'Siguiente' })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('busca desde el formulario y deja la búsqueda en la URL', async () => {
+  it('busca eligiendo país y ciudad de los dropdowns del catálogo', async () => {
     const { router, usuario } = renderizarApp('/');
 
-    await usuario.type(await screen.findByRole('textbox', { name: 'País' }), 'Colombia');
-    await usuario.type(screen.getByRole('textbox', { name: 'Ciudad' }), 'Medellín');
+    await seleccionar(usuario, 'País', 'Colombia');
+    // Medellín está en la segunda página de ciudades: la UI tuvo que seguir el enlace `next`.
+    await seleccionar(usuario, 'Ciudad', 'Medellín');
     await usuario.click(screen.getByRole('button', { name: 'Buscar' }));
 
     expect(await screen.findByText('Observación 1')).toBeInTheDocument();
     expect(parametrosActuales(router).toString()).toBe('pais=Colombia&ciudad=Medell%C3%ADn');
   });
 
-  it('valida que país y ciudad no estén vacíos', async () => {
-    const { usuario } = renderizarApp('/');
-    await usuario.click(await screen.findByRole('button', { name: 'Buscar' }));
-    expect(await screen.findByText('Escribe el país')).toBeInTheDocument();
-    expect(screen.getByText('Escribe la ciudad')).toBeInTheDocument();
+  it('la ciudad queda deshabilitada hasta elegir un país y se limpia al cambiarlo', async () => {
+    const { usuario } = renderizarApp('/?pais=Colombia&ciudad=Medell%C3%ADn');
+    const ciudad = await waitFor(() => campoSelector('Ciudad'));
+    await screen.findByText('Observación 1');
+    expect(ciudad).toHaveTextContent('Medellín');
+
+    await seleccionar(usuario, 'País', 'España');
+    expect(campoSelector('Ciudad')).not.toHaveTextContent('Medellín');
   });
 
-  it('ofrece registrar la primera observación cuando la ciudad no existe', async () => {
+  it('pide elegir país y ciudad antes de buscar', async () => {
+    const { usuario } = renderizarApp('/');
+    await usuario.click(await screen.findByRole('button', { name: 'Buscar' }));
+    expect(await screen.findByText('Elige un país')).toBeInTheDocument();
+    expect(screen.getByText('Elige una ciudad')).toBeInTheDocument();
+  });
+
+  it('avisa si la ciudad de la URL no está en el catálogo', async () => {
     renderizarApp('/?pais=Colombia&ciudad=Gotham');
 
     expect(await screen.findByRole('heading', { name: 'Ciudad no encontrada' })).toBeInTheDocument();
+    expect(screen.getByText(/no está en el catálogo/)).toBeInTheDocument();
+  });
+
+  it('ofrece registrar la primera observación de una ciudad sin datos', async () => {
+    renderizarApp('/?pais=Colombia&ciudad=Leticia');
+
+    expect(await screen.findByRole('heading', { name: 'Sin observaciones' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Registrar observación' })).toHaveAttribute(
       'href',
-      '/registrar?pais=Colombia&ciudad=Gotham',
+      '/registrar?pais=Colombia&ciudad=Leticia',
     );
   });
 

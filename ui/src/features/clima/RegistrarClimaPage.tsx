@@ -14,9 +14,10 @@ import { useState } from 'react';
 import { Controller, type FieldPath, useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/api/client';
+import { SelectorUbicacion } from '../ciudades';
 import type { EstadoRegistro } from './BuscarClimaPage';
 import { aParametros, TAMANO_POR_DEFECTO } from './busqueda';
-import { CampoNumero, CampoTexto, estadoDe, OPCIONAL } from './campos';
+import { CampoNumero, estadoDe, OPCIONAL } from './campos';
 import { PRESENTACION_CONDICION } from './condiciones';
 import { useRegistrarClima } from './consultas';
 import { aSolicitud, esquemaRegistro, type RegistroValidado, VALORES_INICIALES, type ValoresRegistro } from './esquema';
@@ -32,15 +33,25 @@ export function RegistrarClimaPage() {
   const registrar = useRegistrarClima();
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
-  const { control, handleSubmit, setError } = useForm<ValoresRegistro, unknown, RegistroValidado>({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    setValue,
+    watch,
+    formState: { errors, isSubmitted },
+  } = useForm<ValoresRegistro, unknown, RegistroValidado>({
     resolver: zodResolver(esquemaRegistro),
     defaultValues: {
       ...VALORES_INICIALES,
-      // Viene prellenado cuando se llega desde "Ciudad no encontrada".
+      // Viene prellenado cuando se llega desde una ciudad sin observaciones.
       pais: params.get('pais') ?? '',
       ciudad: params.get('ciudad') ?? '',
     },
   });
+
+  const pais = watch('pais') ?? '';
+  const ciudad = watch('ciudad') ?? '';
 
   async function enviar(valores: RegistroValidado) {
     setErrorGeneral(null);
@@ -69,9 +80,7 @@ export function RegistrarClimaPage() {
     <VStack gap={6} maxWidth={760}>
       <VStack gap={2}>
         <Heading level={1}>Registrar observación</Heading>
-        <Text color="secondary">
-          Si la ciudad no existe se crea con estos datos. Si ya existe, se ignoran el código de país y las coordenadas.
-        </Text>
+        <Text color="secondary">Elige la ciudad del catálogo y completa los datos medidos.</Text>
       </VStack>
 
       {errorGeneral && (
@@ -89,47 +98,16 @@ export function RegistrarClimaPage() {
             <Heading level={2}>Ciudad</Heading>
             <FormLayout>
               <Grid columns={{ minWidth: 260, max: 2 }} gap={3}>
-                <CampoTexto
-                  control={control}
-                  nombre="pais"
-                  etiqueta="País"
-                  placeholder="Ej. Colombia"
-                  autoComplete="country-name"
-                />
-                <CampoTexto
-                  control={control}
-                  nombre="ciudad"
-                  etiqueta="Ciudad"
-                  placeholder="Ej. Medellín"
-                  autoComplete="address-level2"
-                />
-                <CampoTexto
-                  control={control}
-                  nombre="codigoPais"
-                  etiqueta="Código de país"
-                  placeholder="Ej. CO"
-                  esOpcional
-                  descripcion="ISO 3166-1 alfa-2"
-                />
-                <CampoNumero
-                  control={control}
-                  nombre="latitud"
-                  etiqueta="Latitud"
-                  unidades="°"
-                  min={-90}
-                  max={90}
-                  paso={0.0001}
-                  esOpcional
-                />
-                <CampoNumero
-                  control={control}
-                  nombre="longitud"
-                  etiqueta="Longitud"
-                  unidades="°"
-                  min={-180}
-                  max={180}
-                  paso={0.0001}
-                  esOpcional
+                <SelectorUbicacion
+                  pais={pais}
+                  ciudad={ciudad}
+                  onCambiarPais={(nuevo) => {
+                    setValue('pais', nuevo ?? '', { shouldValidate: isSubmitted });
+                    setValue('ciudad', '', { shouldValidate: false });
+                  }}
+                  onCambiarCiudad={(nueva) => setValue('ciudad', nueva ?? '', { shouldValidate: isSubmitted })}
+                  errorPais={errors.pais?.message}
+                  errorCiudad={errors.ciudad?.message}
                 />
               </Grid>
             </FormLayout>

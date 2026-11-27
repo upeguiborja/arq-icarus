@@ -1,4 +1,5 @@
 import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Table, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
@@ -74,9 +75,11 @@ const COLUMNAS: TableColumn<Clima>[] = [
 
 interface Props {
   observaciones: Clima[];
+  /** Ruta al formulario de registro prellenado con la ciudad, para el estado vacío. */
+  enlaceRegistro?: string;
 }
 
-export function TablaClima({ observaciones }: Props) {
+export function TablaClima({ observaciones, enlaceRegistro }: Props) {
   return (
     <Table
       data={observaciones}
@@ -88,6 +91,7 @@ export function TablaClima({ observaciones }: Props) {
         <EmptyState
           title="Sin observaciones"
           description="Esta ciudad todavía no tiene registros de clima."
+          actions={enlaceRegistro && <Button href={enlaceRegistro} variant="primary" label="Registrar observación" />}
           isCompact
         />
       }

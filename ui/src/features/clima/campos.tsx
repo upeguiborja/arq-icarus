@@ -1,5 +1,4 @@
 import { NumberInput } from '@astryxdesign/core/NumberInput';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { type Control, Controller, type FieldPathByValue } from 'react-hook-form';
 import type { ValoresRegistro } from './esquema';
 
@@ -17,41 +16,6 @@ interface CampoBase<V> {
   etiqueta: string;
   descripcion?: string;
   esOpcional?: boolean;
-}
-
-interface CampoTextoProps extends CampoBase<string | undefined> {
-  placeholder?: string;
-  autoComplete?: string;
-}
-
-export function CampoTexto({
-  control,
-  nombre,
-  etiqueta,
-  descripcion,
-  esOpcional,
-  placeholder,
-  autoComplete,
-}: CampoTextoProps) {
-  return (
-    <Controller
-      control={control}
-      name={nombre}
-      render={({ field, fieldState }) => (
-        <TextInput
-          label={esOpcional ? etiqueta + OPCIONAL : etiqueta}
-          description={descripcion}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          htmlName={field.name}
-          value={field.value ?? ''}
-          onChange={(valor) => field.onChange(valor)}
-          status={estadoDe(fieldState.error?.message)}
-          width="100%"
-        />
-      )}
-    />
-  );
 }
 
 interface CampoNumeroProps extends CampoBase<number | undefined> {

@@ -19,3 +19,24 @@ export function hrefDe<Rel extends string>(links: Links<Rel> | undefined, rel: R
 export function parametrosDe(href: string): URLSearchParams {
   return new URL(href, window.location.origin).searchParams;
 }
+
+/** Tope de páginas al recorrer una colección completa, para no quedar en un ciclo si la API se equivoca. */
+const MAXIMO_PAGINAS = 50;
+
+/**
+ * Trae todos los elementos de una colección paginada siguiendo los enlaces `next` (ADR002 §8):
+ * la UI no calcula números de página, solo navega lo que la API publica.
+ */
+export async function recorrerPaginas<T>(
+  href: string,
+  traer: (href: string) => Promise<PagedModel<T, string>>,
+): Promise<T[]> {
+  const elementos: T[] = [];
+  let siguiente: string | undefined = href;
+  for (let i = 0; siguiente && i < MAXIMO_PAGINAS; i++) {
+    const pagina: PagedModel<T, string> = await traer(siguiente);
+    elementos.push(...elementosDe(pagina));
+    siguiente = hrefDe(pagina._links, 'next');
+  }
+  return elementos;
+}

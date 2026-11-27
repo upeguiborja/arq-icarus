@@ -3,7 +3,6 @@ import { aSolicitud, esquemaRegistro } from './esquema';
 const minimo = {
   pais: ' Colombia ',
   ciudad: 'Bogotá',
-  codigoPais: '',
   condicion: 'NUBLADO' as const,
   temperatura: 13.2,
   humedad: 81,
@@ -22,10 +21,10 @@ describe('esquemaRegistro', () => {
   });
 
   it('exige país, ciudad, condición, temperatura y humedad', () => {
-    const errores = erroresDe({ pais: '', ciudad: '', codigoPais: '', descripcion: '' });
+    const errores = erroresDe({ pais: '', ciudad: '', descripcion: '' });
     expect(errores).toMatchObject({
-      pais: 'El país es obligatorio',
-      ciudad: 'La ciudad es obligatoria',
+      pais: 'Elige un país',
+      ciudad: 'Elige una ciudad',
       condicion: 'La condición es obligatoria',
       temperatura: 'La temperatura es obligatoria',
       humedad: 'La humedad es obligatoria',
@@ -39,20 +38,12 @@ describe('esquemaRegistro', () => {
       humedad: 101,
       presion: 200,
       direccionViento: 361,
-      latitud: 91,
     });
     expect(errores).toMatchObject({
       temperatura: 'La temperatura máxima es 60 °C',
       humedad: 'La humedad máxima es 100 %',
       presion: 'La presión mínima es 300 hPa',
       direccionViento: 'La dirección del viento máxima es 360 °',
-      latitud: 'La latitud máxima es 90',
-    });
-  });
-
-  it('valida el código ISO del país', () => {
-    expect(erroresDe({ ...minimo, codigoPais: 'COL' })).toMatchObject({
-      codigoPais: 'Usa el código ISO de 2 letras, por ejemplo CO',
     });
   });
 
@@ -65,12 +56,11 @@ describe('esquemaRegistro', () => {
 });
 
 describe('aSolicitud', () => {
-  it('omite los campos vacíos y normaliza el código de país', () => {
-    const valores = esquemaRegistro.parse({ ...minimo, codigoPais: 'co', presion: 1015 });
+  it('omite los campos vacíos y recorta país y ciudad', () => {
+    const valores = esquemaRegistro.parse({ ...minimo, presion: 1015 });
     expect(aSolicitud(valores)).toEqual({
       pais: 'Colombia',
       ciudad: 'Bogotá',
-      codigoPais: 'CO',
       temperatura: 13.2,
       humedad: 81,
       presion: 1015,

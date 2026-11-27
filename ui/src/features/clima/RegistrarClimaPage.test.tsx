@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { parametrosActuales, renderizarApp } from '../../test/renderizar';
+import { campoSelector, seleccionar } from '../../test/seleccionar';
 import { servidor } from '../../test/servidor';
 
 async function escribirNumero(usuario: UserEvent, etiqueta: RegExp, valor: string) {
@@ -11,22 +12,17 @@ async function escribirNumero(usuario: UserEvent, etiqueta: RegExp, valor: strin
   await usuario.tab();
 }
 
-async function elegirCondicion(usuario: UserEvent, nombre: string) {
-  await usuario.click(screen.getByRole('combobox', { name: /Condición/ }));
-  await usuario.click(await screen.findByRole('option', { name: nombre }));
-}
-
 async function llenarObligatorios(usuario: UserEvent) {
   await escribirNumero(usuario, /^Temperatura/, '24.5');
   await escribirNumero(usuario, /^Humedad/, '68');
-  await elegirCondicion(usuario, 'Nublado');
+  await seleccionar(usuario, 'Condición', 'Nublado');
 }
 
 describe('RegistrarClimaPage', () => {
   it('prellena país y ciudad desde la URL', async () => {
-    renderizarApp('/registrar?pais=Colombia&ciudad=Gotham');
-    expect(await screen.findByRole('textbox', { name: 'País' })).toHaveValue('Colombia');
-    expect(screen.getByRole('textbox', { name: 'Ciudad' })).toHaveValue('Gotham');
+    renderizarApp('/registrar?pais=Colombia&ciudad=Leticia');
+    await waitFor(() => expect(campoSelector('País')).toHaveTextContent('Colombia'));
+    await waitFor(() => expect(campoSelector('Ciudad')).toHaveTextContent('Leticia'));
   });
 
   it('valida en el navegador antes de enviar', async () => {
@@ -41,7 +37,7 @@ describe('RegistrarClimaPage', () => {
 
     await usuario.click(await screen.findByRole('button', { name: 'Registrar' }));
 
-    expect(await screen.findByText('El país es obligatorio')).toBeInTheDocument();
+    expect(await screen.findByText('Elige un país')).toBeInTheDocument();
     expect(screen.getByText('La temperatura es obligatoria')).toBeInTheDocument();
     expect(screen.getByText('La condición es obligatoria')).toBeInTheDocument();
     expect(enviado).toBe(false);
@@ -58,10 +54,10 @@ describe('RegistrarClimaPage', () => {
         );
       }),
     );
-    const { router, usuario } = renderizarApp('/registrar?pais=Colombia&ciudad=Medell%C3%ADn');
+    const { router, usuario } = renderizarApp('/registrar');
 
-    await screen.findByRole('textbox', { name: 'País' });
-    await usuario.type(screen.getByRole('textbox', { name: /Código de país/ }), 'co');
+    await seleccionar(usuario, 'País', 'Colombia');
+    await seleccionar(usuario, 'Ciudad', 'Medellín');
     await llenarObligatorios(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar' }));
 
@@ -69,7 +65,6 @@ describe('RegistrarClimaPage', () => {
     expect(cuerpo).toEqual({
       pais: 'Colombia',
       ciudad: 'Medellín',
-      codigoPais: 'CO',
       temperatura: 24.5,
       humedad: 68,
       condicion: 'NUBLADO',
@@ -94,7 +89,7 @@ describe('RegistrarClimaPage', () => {
     );
     const { usuario } = renderizarApp('/registrar?pais=Colombia&ciudad=Medell%C3%ADn');
 
-    await screen.findByRole('textbox', { name: 'País' });
+    await waitFor(() => campoSelector('Ciudad'));
     await llenarObligatorios(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar' }));
 
@@ -114,11 +109,22 @@ describe('RegistrarClimaPage', () => {
     );
     const { usuario } = renderizarApp('/registrar?pais=Colombia&ciudad=Medell%C3%ADn');
 
-    await screen.findByRole('textbox', { name: 'País' });
+    await waitFor(() => campoSelector('Ciudad'));
     await llenarObligatorios(usuario);
     await usuario.click(screen.getByRole('button', { name: 'Registrar' }));
 
     expect(await screen.findByText('No se pudo registrar la observación')).toBeInTheDocument();
     expect(screen.getByText('Ocurrio un error inesperado')).toBeInTheDocument();
+  });
+
+  it('muestra en el campo Ciudad el 422 de una ciudad fuera del catálogo', async () => {
+    const { usuario } = renderizarApp('/registrar?pais=Colombia&ciudad=Gotham');
+
+    await waitFor(() => campoSelector('Ciudad'));
+    await llenarObligatorios(usuario);
+    await usuario.click(screen.getByRole('button', { name: 'Registrar' }));
+
+    const ciudad = campoSelector('Ciudad');
+    await waitFor(() => expect(ciudad).toHaveAccessibleDescription(/El ciudad no esta en el catalogo/));
   });
 });

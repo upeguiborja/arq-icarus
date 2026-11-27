@@ -25,14 +25,9 @@ function obligatorio(minimo: number, maximo: number, nombre: string, unidad = ''
  * (ADR002 §10) para avisar antes de enviar; el backend sigue siendo la fuente de verdad.
  */
 export const esquemaRegistro = z.object({
-  pais: z.string().trim().min(1, 'El país es obligatorio').max(120, 'El país no puede superar 120 caracteres'),
-  ciudad: z.string().trim().min(1, 'La ciudad es obligatoria').max(120, 'La ciudad no puede superar 120 caracteres'),
-  codigoPais: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || /^[A-Za-z]{2}$/.test(v), 'Usa el código ISO de 2 letras, por ejemplo CO'),
-  latitud: rango(-90, 90, 'La latitud').optional(),
-  longitud: rango(-180, 180, 'La longitud').optional(),
+  // País y ciudad se eligen del catálogo (ADR003); si no existen, el backend responde 422.
+  pais: z.string().trim().min(1, 'Elige un país'),
+  ciudad: z.string().trim().min(1, 'Elige una ciudad'),
   fechaObservacion: z
     .string()
     .optional()
@@ -65,9 +60,6 @@ export type RegistroValidado = z.output<typeof esquemaRegistro>;
 export const VALORES_INICIALES: DefaultValues<ValoresRegistro> = {
   pais: '',
   ciudad: '',
-  codigoPais: '',
-  latitud: undefined,
-  longitud: undefined,
   fechaObservacion: undefined,
   condicion: undefined,
   temperatura: undefined,
@@ -85,9 +77,6 @@ export function aSolicitud(v: RegistroValidado): ClimaRequest {
   return {
     pais: v.pais,
     ciudad: v.ciudad,
-    ...(v.codigoPais && { codigoPais: v.codigoPais.toUpperCase() }),
-    ...(v.latitud !== undefined && { latitud: v.latitud }),
-    ...(v.longitud !== undefined && { longitud: v.longitud }),
     ...(v.fechaObservacion && { fechaObservacion: new Date(v.fechaObservacion).toISOString() }),
     temperatura: v.temperatura,
     ...(v.sensacionTermica !== undefined && { sensacionTermica: v.sensacionTermica }),
