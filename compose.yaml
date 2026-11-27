@@ -36,8 +36,10 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-icarus_dev}
       REDIS_HOST: redis
       OTEL_SERVICE_NAME: icarus
-      # Para Grafana Cloud: cambia este endpoint por el del gateway OTLP y agrega OTEL_EXPORTER_OTLP_HEADERS
+      # Para Grafana Cloud: define OTEL_EXPORTER_OTLP_ENDPOINT y OTEL_EXPORTER_OTLP_HEADERS en .env
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-10000}
     ports:
       - "8080:8080"
     depends_on:
