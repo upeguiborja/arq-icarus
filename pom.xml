@@ -89,6 +89,13 @@
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
+        <!-- Puente Logback -> OpenTelemetry para enviar los logs por OTLP. Spring Boot no gestiona su version:
+             usar la que compila contra el mismo opentelemetry-api que fija Spring Boot (1.68.0) -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+            <version>2.34.0-alpha</version>
+        </dependency>
 
         <!-- Documentacion OpenAPI / Swagger UI -->
         <dependency>
