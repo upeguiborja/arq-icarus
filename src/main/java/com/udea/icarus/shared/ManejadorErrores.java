@@ -40,6 +40,16 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return problema;
     }
 
+    /** Referencia a un dato inexistente, p. ej. una ciudad fuera del catalogo (ADR003): 422 con el campo afectado. */
+    @ExceptionHandler(ReferenciaInexistenteException.class)
+    public ProblemDetail referenciaInexistente(ReferenciaInexistenteException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        problema.setTitle("Referencia inexistente");
+        problema.setType(URI.create("https://udea.edu.co/icarus/problemas/referencia-inexistente"));
+        problema.setProperty("errores", Map.of(ex.getCampo(), ex.getMessage()));
+        return problema;
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
                                                                   HttpHeaders headers,

@@ -2,7 +2,6 @@ package com.udea.icarus.clima;
 
 import com.udea.icarus.ciudad.CiudadResponse;
 import com.udea.icarus.ciudad.CiudadService;
-import com.udea.icarus.ciudad.DatosCiudad;
 import com.udea.icarus.clima.internal.Clima;
 import com.udea.icarus.clima.internal.ClimaRepository;
 import com.udea.icarus.shared.CacheConfig;
@@ -60,14 +59,14 @@ public class ClimaService {
     }
 
     /**
-     * Registra una observacion. Crea la ciudad si no existe. Invalida la cache para que la siguiente consulta
+     * Registra una observacion de una ciudad del catalogo (ADR003); si la ciudad no existe se lanza
+     * ReferenciaInexistenteException (422). Invalida la cache para que la siguiente consulta
      * vea el dato nuevo (se borran todas las entradas; el TTL de 5 minutos acota cualquier desfase).
      * No es @Transactional a proposito: la escritura se confirma antes de invalidar la cache.
      */
     @CacheEvict(cacheNames = CacheConfig.CLIMA_PAGINADO, allEntries = true)
     public ClimaResponse registrar(ClimaRequest datos) {
-        CiudadResponse c = ciudades.obtenerOCrear(new DatosCiudad(
-                datos.ciudad(), datos.pais(), datos.codigoPais(), datos.latitud(), datos.longitud()));
+        CiudadResponse c = ciudades.validarDelCatalogo(datos.pais(), datos.ciudad());
 
         Clima clima = new Clima();
         clima.setCiudadId(c.id());

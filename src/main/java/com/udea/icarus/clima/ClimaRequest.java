@@ -6,14 +6,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
 /**
- * Cuerpo del POST /api/v1/clima. Si la ciudad no existe se crea con pais, ciudad, codigoPais, latitud y longitud.
+ * Cuerpo del POST /api/v1/clima. Pais y ciudad deben existir en el catalogo (ADR003); si no, se responde 422.
  */
 public record ClimaRequest(
         @NotBlank(message = "El pais es obligatorio")
@@ -23,17 +22,6 @@ public record ClimaRequest(
         @NotBlank(message = "La ciudad es obligatoria")
         @Size(max = 120, message = "La ciudad no puede superar 120 caracteres")
         String ciudad,
-
-        @Pattern(regexp = "^[A-Za-z]{2}$", message = "El codigo de pais debe tener 2 letras (ISO 3166-1 alfa-2)")
-        String codigoPais,
-
-        @DecimalMin(value = "-90.0", message = "La latitud minima es -90")
-        @DecimalMax(value = "90.0", message = "La latitud maxima es 90")
-        Double latitud,
-
-        @DecimalMin(value = "-180.0", message = "La longitud minima es -180")
-        @DecimalMax(value = "180.0", message = "La longitud maxima es 180")
-        Double longitud,
 
         /** Si no se envia, se usa el momento actual. Formato ISO-8601, por ejemplo 2026-11-27T14:30:00Z. */
         Instant fechaObservacion,

@@ -34,7 +34,7 @@ class ClimaApiTest {
 
     private String cuerpo(String pais, String ciudad, double temperatura) {
         return """
-                {"pais":"%s","ciudad":"%s","codigoPais":"CO","latitud":6.24,"longitud":-75.58,
+                {"pais":"%s","ciudad":"%s",
                  "temperatura":%s,"sensacionTermica":%s,"humedad":70,"presion":1012.5,
                  "velocidadViento":8.0,"direccionViento":180,"precipitacion":0.0,
                  "condicion":"NUBLADO","descripcion":"prueba"}
@@ -162,7 +162,7 @@ class ClimaApiTest {
     }
 
     @Test
-    void getCiudadPorIdDevuelveLaCiudadCreadaPorElPost() throws Exception {
+    void getCiudadPorIdDevuelveLaCiudadDelCatalogo() throws Exception {
         registrar("Mexico", "Monterrey", 30.0);
         String json = mvc.perform(get("/api/v1/clima").param("pais", "Mexico").param("ciudad", "Monterrey"))
                 .andReturn().getResponse().getContentAsString();
@@ -175,5 +175,34 @@ class ClimaApiTest {
                 .andExpect(jsonPath("$.nombre").value("Monterrey"))
                 .andExpect(jsonPath("$.pais").value("Mexico"))
                 .andExpect(jsonPath("$._links.self.href").exists());
+    }
+
+    @Test
+    void postConCiudadFueraDelCatalogoDevuelve422SinCrearla() throws Exception {
+        mvc.perform(post("/api/v1/clima").contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo("Colombia", "Gotham", 20.0)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.title").value("Referencia inexistente"))
+                .andExpect(jsonPath("$.errores.ciudad").value(containsString("Gotham")));
+
+        mvc.perform(get("/api/v1/clima").param("pais", "Colombia").param("ciudad", "Gotham"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void postConPaisFueraDelCatalogoDevuelve422EnElCampoPais() throws Exception {
+        mvc.perform(post("/api/v1/clima").contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo("Narnia", "Cair Paravel", 20.0)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errores.pais").value(containsString("Narnia")))
+                .andExpect(jsonPath("$.errores.ciudad").doesNotExist());
+    }
+
+    @Test
+    void postIgnoraMayusculasYEspaciosAlBuscarEnElCatalogo() throws Exception {
+        mvc.perform(post("/api/v1/clima").contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo(" colombia ", "ARMENIA", 22.0)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$._links.ciudad.href").value(containsString("/api/v1/ciudades/5")));
     }
 }

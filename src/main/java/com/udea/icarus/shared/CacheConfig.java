@@ -12,4 +12,7 @@ import org.springframework.context.annotation.Configuration;
 public class CacheConfig {
 
     public static final String CLIMA_PAGINADO = "climaPaginado";
+    /** Catalogo de solo lectura (ADR003): solo cambia con una migracion, el TTL basta como expiracion. */
+    public static final String CATALOGO_PAISES = "catalogoPaises";
+    public static final String CATALOGO_CIUDADES = "catalogoCiudades";
 }
